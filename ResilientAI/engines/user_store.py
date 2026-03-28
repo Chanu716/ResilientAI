@@ -34,6 +34,7 @@ def save_profile(
     phone: str = "",
     lang: str = "en",
     weekly_revenue: float = 50_000,
+    alert_lvl: str = "MEDIUM",
 ) -> dict:
     """Create or update a user profile."""
     profiles = _load_json(_PROFILES_FILE)
@@ -41,13 +42,14 @@ def save_profile(
     # Upsert by phone number
     existing = next((p for p in profiles if p.get("phone") == phone), None)
     profile = {
-        "id": existing.get("id") if existing else str(uuid.uuid4())[:8],
+        "id": existing.get("id") if existing else uuid.uuid4().hex[:8],
         "name": name,
         "business_type": business_type,
         "city": city,
         "phone": phone,
         "lang": lang,
         "weekly_revenue_inr": weekly_revenue,
+        "alert_lvl": alert_lvl,
         "created_at": existing.get("created_at") if existing else datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -77,7 +79,7 @@ def log_decision(
     """Log an accepted recommendation for audit trail."""
     decisions = _load_json(_DECISIONS_FILE)
     entry = {
-        "id": str(uuid.uuid4())[:8],
+        "id": uuid.uuid4().hex[:8],
         "user_id": user_id,
         "event_id": event_id,
         "business_type": business_type,

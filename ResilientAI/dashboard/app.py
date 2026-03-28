@@ -5,16 +5,44 @@ ResilientAI — Dashboard (Fixed)
 - Default state shows a neutral "ready" screen
 """
 from __future__ import annotations
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import streamlit as st
+import streamlit as st 
 import plotly.graph_objects as go
 from agents.risk_agent import detect_risks, get_event_by_id
 from engines.impact_engine import predict_impact
 from engines.optimizer import optimize
 from engines.user_store import save_profile, load_all_profiles, log_decision, load_decision_history
+from engines.supplier_engine import get_suppliers_for_commodities
+from engines.city_impact import ALL_CITIES, compare_cities
 from voice.whatsapp import broadcast_alert
+from engines.i18n import t
+
+# ── Dynamic i18n Localization Wrapper ──
+_st_title = st.title
+_st_subheader = st.subheader
+_st_markdown = st.markdown
+_st_caption = st.caption
+_st_button = st.button
+_st_metric = st.metric
+_st_info = st.info
+_st_success = st.success
+_st_warning = st.warning
+_st_error = st.error
+
+st.title = lambda body, *args, **kwargs: _st_title(t(body), *args, **kwargs)
+st.subheader = lambda body, *args, **kwargs: _st_subheader(t(body), *args, **kwargs)
+st.markdown = lambda body, *args, **kwargs: _st_markdown(t(body), *args, **kwargs)
+st.caption = lambda body, *args, **kwargs: _st_caption(t(body), *args, **kwargs)
+st.button = lambda label, *args, **kwargs: _st_button(t(label), *args, **kwargs)
+st.metric = lambda label, value, delta=None, *args, **kwargs: _st_metric(t(label), value, t(delta) if isinstance(delta, str) else delta, *args, **kwargs)
+st.info = lambda body, *args, **kwargs: _st_info(t(body), *args, **kwargs)
+st.success = lambda body, *args, **kwargs: _st_success(t(body), *args, **kwargs)
+st.warning = lambda body, *args, **kwargs: _st_warning(t(body), *args, **kwargs)
+st.error = lambda body, *args, **kwargs: _st_error(t(body), *args, **kwargs)
+
 
 st.set_page_config(
     page_title="ResilientAI — Supply Intelligence",
@@ -190,7 +218,7 @@ def render_impact_chart(impact: dict):
     fig.update_layout(
         title="📊 Cost Impact by Category",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(28,28,30,0.9)",
-        font=dict(family="Inter", color="#EBEBF5", size=13),
+        font={"family": "Inter", "color": "#EBEBF5", "size": 13},
         yaxis=dict(ticksuffix="%", gridcolor="#3A3A3C"),
         xaxis=dict(gridcolor="rgba(0,0,0,0)"),
         height=310, margin=dict(t=45, b=5, l=5, r=5),
@@ -238,25 +266,25 @@ def render_price_forecast_chart(forecasts: list[dict]):
         fig.add_trace(go.Scatter(
             x=dates, y=prices, mode="lines+markers",
             name=f"{fc['commodity']} (forecast)",
-            line=dict(color=color, width=2.5),
-            marker=dict(size=7),
+            line={"color": color, "width": 2.5},
+            marker={"size": 7},
         ))
         # Baseline reference line
         fig.add_trace(go.Scatter(
             x=dates, y=[baseline] * len(dates),
             mode="lines", name=f"{fc['commodity']} (baseline)",
-            line=dict(color=color, width=1, dash="dot"),
+            line={"color": color, "width": 1, "dash": "dot"},
             opacity=0.5, showlegend=False,
         ))
 
     fig.update_layout(
         title="📈 7-Day Commodity Price Forecast",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(28,28,30,0.9)",
-        font=dict(family="Inter", color="#EBEBF5", size=12),
-        yaxis=dict(tickprefix="₹", gridcolor="#3A3A3C"),
-        xaxis=dict(gridcolor="#3A3A3C"),
-        legend=dict(bgcolor="rgba(28,28,30,0.8)", bordercolor="#48484A"),
-        height=350, margin=dict(t=45, b=5, l=5, r=5),
+        font={"family": "Inter", "color": "#EBEBF5", "size": 12},
+        yaxis={"tickprefix": "₹", "gridcolor": "#3A3A3C"},
+        xaxis={"gridcolor": "#3A3A3C"},
+        legend={"bgcolor": "rgba(28,28,30,0.8)", "bordercolor": "#48484A"},
+        height=350, margin={"t": 45, "b": 5, "l": 5, "r": 5},
         hovermode="x unified",
     )
     st.plotly_chart(fig, use_container_width=True)
@@ -285,9 +313,6 @@ def tab_analytics(biz_type: str):
     # ── Sector Comparison ──
     st.markdown("#### 🏭 Sector Risk Exposure (Hormuz Scenario)")
 
-    from agents.risk_agent import get_event_by_id
-    from engines.impact_engine import predict_impact
-
     event = get_event_by_id("evt_001")
     if not event:
         st.warning("Load a disruption event first.")
@@ -309,7 +334,7 @@ def tab_analytics(biz_type: str):
     fig_margins.update_layout(
         title="Margin Impact by Business Type (%)",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(28,28,30,0.9)",
-        font=dict(family="Inter", color="#EBEBF5", size=13),
+        font={"family": "Inter", "color": "#EBEBF5", "size": 13},
         yaxis=dict(ticksuffix="%", gridcolor="#3A3A3C"),
         height=280, margin=dict(t=40, b=5, l=5, r=5),
     )
@@ -335,16 +360,16 @@ def tab_analytics(biz_type: str):
         theta=commodities + [commodities[0]],
         fill="toself",
         fillcolor="rgba(255, 68, 68, 0.2)",
-        line=dict(color="#FF4444", width=2),
+        line={"color": "#FF4444", "width": 2},
         name="Risk Level",
     ))
     fig_radar.update_layout(
-        polar=dict(
-            radialaxis=dict(visible=True, range=[0, 1], tickfont=dict(color="#8E8E93")),
-            bgcolor="rgba(28,28,30,0.9)",
-        ),
+        polar={
+            "radialaxis": {"visible": True, "range": [0, 1], "tickfont": {"color": "#8E8E93"}},
+            "bgcolor": "rgba(28,28,30,0.9)",
+        },
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter", color="#EBEBF5"),
+        font={"family": "Inter", "color": "#EBEBF5"},
         height=350,
         showlegend=False,
     )
@@ -353,7 +378,6 @@ def tab_analytics(biz_type: str):
     # ── Active Events Table ──
     st.divider()
     st.markdown("#### 📋 Active Risk Events")
-    from agents.risk_agent import detect_risks
     events = detect_risks("LOW")
     for e in events:
         icon = "🔴" if e["risk_level"] == "HIGH" else ("🟡" if e["risk_level"] == "MEDIUM" else "⚪")
@@ -371,14 +395,25 @@ def sidebar():
         st.markdown("## 🚀 ResilientAI")
         st.caption("Autonomous Supply Intelligence for MSMEs")
         st.divider()
-        biz_type = st.selectbox("🏪 Business Type", ["kirana", "restaurant", "pharma"])
-        min_risk = st.selectbox("🔎 Min Risk Level", ["HIGH", "MEDIUM", "LOW"], index=1)
-        lang = st.radio("🌐 Language", ["en", "hi"], horizontal=True,
+        biz_options = ["kirana", "restaurant", "pharma"]
+        biz_default = st.session_state.get("biz_type", "kirana")
+        biz_idx = biz_options.index(biz_default) if biz_default in biz_options else 0
+        biz_type = st.selectbox("🏪 Business Type", biz_options, index=biz_idx, format_func=t)
+        
+        risk_options = ["HIGH", "MEDIUM", "LOW"]
+        risk_default = st.session_state.get("alert_lvl", "MEDIUM")
+        risk_idx = risk_options.index(risk_default) if risk_default in risk_options else 1
+        min_risk = st.selectbox("🔎 Min Risk Level", risk_options, index=risk_idx, format_func=t)
+        
+        lang_options = ["en", "hi"]
+        lang_default = st.session_state.get("lang", "en")
+        lang_idx = lang_options.index(lang_default) if lang_default in lang_options else 0
+        lang = st.radio("🌐 Language", lang_options, index=lang_idx, horizontal=True,
                         format_func=lambda x: "English" if x == "en" else "हिंदी")
 
-        from engines.city_impact import ALL_CITIES
-        city = st.selectbox("📍 Your City", ALL_CITIES, index=ALL_CITIES.index("Nagpur"))
-        st.session_state["selected_city"] = city
+        # City selection removed from sidebar as per user request (moved to profile/onboarding)
+        if "selected_city" not in st.session_state:
+            st.session_state["selected_city"] = "Nagpur"
 
         st.divider()
         st.markdown("**📡 Data Source**")
@@ -394,33 +429,56 @@ def sidebar():
 
         # Voice
         st.subheader("🎤 Voice Query")
-        query = st.text_input("Ask anything", placeholder="Gas price badhega kya?")
-        if st.button("🎙️ Ask", use_container_width=True) and query:
-            RESP = {
-                "en": {"gas": "LPG to rise 20% due to Hormuz. Stock 10 units & raise price ₹2.",
-                       "price": "Raise price ₹2 → +₹1,200/week profit.",
-                       "stock": "Buy 10 extra units now before prices rise.",
-                       "risk": "HIGH risk — Hormuz disruption affecting LPG & transport.",
-                       "default": "HIGH risk disruption detected. Check dashboard."},
-                "hi": {"gas": "Gas 20% badhega. 10 unit extra rakho, ₹2 price badhaao.",
-                       "price": "₹2 price badhaao → +₹1,200 haftewar profit.",
-                       "stock": "Abhi 10 unit kharido, baad mein mehenga hoga.",
-                       "risk": "HIGH risk — LPG aur transport mai badhaav aayega.",
-                       "default": "HIGH risk disruption hai. Dashboard dekho."},
-            }
-            rm = RESP.get(lang, RESP["en"])
-            q = query.lower()
-            reply = next((v for k, v in rm.items() if k in q), rm["default"])
-            st.success(reply)
+        query = st.text_input("Ask anything", placeholder="Type or click Speak..." if lang == "en" else "टाइप करें या बोलें...")
+        
+        c1, c2 = st.columns(2)
+        btn_text = c1.button("⌨️ Ask Text", use_container_width=True)
+        btn_voice = c2.button("🎙️ Speak", use_container_width=True)
+        
+        final_query = ""
+        if btn_voice:
+            import speech_recognition as sr
+            r = sr.Recognizer()
+            with st.spinner("Listening... Please speak now." if lang=="en" else "सुन रहा हूँ..."):
+                try:
+                    with sr.Microphone() as source:
+                        r.adjust_for_ambient_noise(source, duration=0.5)
+                        audio = r.listen(source, timeout=5, phrase_time_limit=10)
+                    with st.spinner("Processing speech..." if lang=="en" else "आवाज़ प्रोसेस हो रही है..."):
+                        lang_code = "en-IN" if lang == "en" else "hi-IN"
+                        recognized_text = r.recognize_google(audio, language=lang_code)
+                        st.info(f'"{recognized_text}"')
+                        final_query = recognized_text
+                except sr.WaitTimeoutError:
+                    st.error("No speech detected." if lang=="en" else "कोई आवाज़ नहीं सुनी गई।")
+                except sr.UnknownValueError:
+                    st.error("Could not understand audio." if lang=="en" else "आवाज़ समझ नहीं आई।")
+                except Exception as e:
+                    st.error(f"Mic Error: {e}")
+                    
+        elif btn_text and query:
+            final_query = query
+            
+        if final_query:
             try:
+                import google.generativeai as genai
+                model = genai.GenerativeModel("gemini-1.5-flash")
+                system_prompt = f"You are ResilientAI, an expert supply chain assistant holding a spoken conversation. The user speaks {'English' if lang == 'en' else 'Hindi'}. Keep your answer very concise, directly answering their question without formatting (no asterisks or markdown), so it sounds natural when spoken aloud. Question: {final_query}"
+                
+                with st.spinner("Thinking..." if lang == "en" else "सोच रहा हूँ..."):
+                    resp = model.generate_content(system_prompt)
+                    reply = resp.text.strip()
+                    st.success(reply)
+                
+                # Convert response to audio
                 from gtts import gTTS
                 import io
                 buf = io.BytesIO()
                 gTTS(text=reply, lang=lang).write_to_fp(buf)
                 buf.seek(0)
-                st.audio(buf.read(), format="audio/mp3")
-            except Exception:
-                pass
+                st.audio(buf.read(), format="audio/mp3", autoplay=True)
+            except Exception as e:
+                st.error("AI service error.")
         st.divider()
         st.caption("🇮🇳 Built for 63M MSMEs · v1.0")
     return biz_type, min_risk, lang
@@ -650,9 +708,9 @@ def tab_simulator():
     fig.update_layout(
         title="Strategy Comparison — Weekly Profit",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(28,28,30,0.9)",
-        font=dict(family="Inter", color="#EBEBF5", size=12),
+        font={"family": "Inter", "color": "#EBEBF5", "size": 12},
         yaxis=dict(tickprefix="₹", gridcolor="#3A3A3C"),
-        height=340, margin=dict(t=45, b=5),
+        height=340, margin={"t": 45, "b": 5},
     )
     st.plotly_chart(fig, use_container_width=True)
 
@@ -676,28 +734,33 @@ def tab_profile():
 
         st.markdown("**Step 2 — Your Business**")
         c3, c4 = st.columns(2)
-        biz_type = c3.selectbox("Business Type *", ["kirana", "restaurant", "pharma"])
-        city = c4.text_input("City *", placeholder="Nagpur, Maharashtra")
+        biz_type = c3.selectbox("Business Type *", ["kirana", "restaurant", "pharma"], format_func=t)
+        current_city = st.session_state.get("selected_city", "Nagpur")
+        city = c4.text_input("City *", value=current_city, placeholder="Any City, e.g., Nagpur, London, small village")
         weekly_rev = st.number_input("Approx Weekly Revenue (₹)", 5_000, 10_00_000, 50_000, step=5_000, key="profile_weekly_rev")
 
         st.markdown("**Step 3 — Alert Preferences**")
         alert_lvl = st.select_slider("Alert me when risk is at least",
-                                     options=["LOW", "MEDIUM", "HIGH"], value="MEDIUM")
+                                     options=["LOW", "MEDIUM", "HIGH"], value="MEDIUM", format_func=t)
 
-        saved = st.form_submit_button("💾 Save Profile & Enable WhatsApp Alerts",
+        saved = st.form_submit_button("💾 Save Profile & Enter Dashboard",
                                       use_container_width=True, type="primary")
 
     if saved:
-        if not name or not city:
-            st.error("Name and City are required.")
+        if not name or not phone or not city:
+            st.error("Name, Phone, and City are required.")
         else:
-            profile = save_profile(name, biz_type, city, phone, lang, weekly_rev)
-            st.session_state.phone = phone
+            profile = save_profile(name, biz_type, city, phone, lang, weekly_rev, alert_lvl)
             st.session_state.user_id = profile["id"]
+            st.session_state.phone = phone
+            st.session_state.selected_city = city
             st.session_state.lang = lang
+            st.session_state.biz_type = biz_type
+            st.session_state.weekly_rev = weekly_rev
+            st.session_state.alert_lvl = alert_lvl
             st.balloons()
             st.success(f"✅ Profile saved! Welcome **{name}** · ID: `{profile['id']}`")
-            st.info(f"You'll get WhatsApp alerts for **{alert_lvl}** and above risk events.")
+            st.rerun()
 
     profiles = load_all_profiles()
     if profiles:
@@ -740,8 +803,31 @@ def tab_history():
 
 # ══════════════════ MAIN ══════════════════════════════════════════════════════
 def main():
+    # ── Authentication / Onboarding Check ──
+    profiles = load_all_profiles()
+    
+    # Try to auto-login if only one profile exists or if already in session
+    if "user_id" not in st.session_state and profiles:
+        # For demo purposes, we'll just pick the last one if it exists
+        p = profiles[-1]
+        st.session_state.user_id = p["id"]
+        st.session_state.phone = p.get("phone", "")
+        st.session_state.selected_city = p.get("city", "Nagpur")
+        st.session_state.lang = p.get("lang", "en")
+        st.session_state.biz_type = p.get("business_type", "kirana")
+        st.session_state.weekly_rev = p.get("weekly_revenue_inr", 50000)
+        st.session_state.alert_lvl = p.get("alert_lvl", "MEDIUM")
+
+    if "user_id" not in st.session_state:
+        st.title("🚀 Welcome to ResilientAI")
+        st.markdown("### Autonomous Supply Intelligence for MSMEs")
+        st.info("👋 Please set up your business profile to get personalized alerts and WhatsApp notifications.")
+        tab_profile()
+        return
+
+    # Normal App Flow
     st.title("🚀 ResilientAI — Supply Intelligence")
-    st.caption("Global disruptions → Local decisions for your business, instantly.")
+    st.caption(f"Welcome back, **{next((p['name'] for p in profiles if p['id'] == st.session_state.user_id), 'User')}**! Global disruptions → Local decisions, instantly.")
 
     biz_type, min_risk, lang = sidebar()
 
@@ -781,10 +867,6 @@ def tab_city_comparison():
     st.caption("See how the same disruption hits differently across Indian cities.")
     st.divider()
 
-    from engines.city_impact import compare_cities, ALL_CITIES, TIER_1_CITIES, TIER_2_CITIES, TIER_3_CITIES
-    from agents.risk_agent import get_event_by_id
-    from engines.impact_engine import predict_impact
-
     event = get_event_by_id("evt_001")
     if not event:
         st.warning("No event loaded.")
@@ -793,15 +875,14 @@ def tab_city_comparison():
     impact = predict_impact(event, "kirana").to_dict()
 
     # City selector
-    st.markdown("**Compare up to 4 cities:**")
+    st.markdown("**Compare multiple cities:**")
     col1, col2 = st.columns(2)
     with col1:
-        selected = st.multiselect(
-            "Select cities",
-            options=ALL_CITIES,
-            default=["Mumbai", "Nagpur", "Jaipur", "Rural Maharashtra"],
-            max_selections=6,
+        cities_input = st.text_input(
+            "Enter cities (comma-separated)",
+            value="Mumbai, Nagpur, Jaipur, Rural Maharashtra"
         )
+        selected = [c.strip() for c in cities_input.split(",") if c.strip()][:4]
     with col2:
         weekly_rev = st.number_input("Weekly Revenue (₹)", 10_000, 5_00_000, 50_000, step=5_000, key="city_weekly_rev")
 
@@ -823,9 +904,9 @@ def tab_city_comparison():
     fig_profit.update_layout(
         title="Projected 7-Day Profit by City (Hormuz Scenario)",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(28,28,30,0.9)",
-        font=dict(family="Inter", color="#EBEBF5", size=12),
+        font={"family": "Inter", "color": "#EBEBF5", "size": 12},
         yaxis=dict(tickprefix="₹", gridcolor="#3A3A3C"),
-        height=320, margin=dict(t=45, b=5),
+        height=320, margin={"t": 45, "b": 5},
     )
     st.plotly_chart(fig_profit, use_container_width=True)
 
@@ -869,9 +950,6 @@ def tab_suppliers():
     st.caption("Find verified backup suppliers for disrupted commodities.")
     st.divider()
 
-    from agents.risk_agent import get_event_by_id
-    from engines.supplier_engine import get_suppliers_for_commodities
-    
     event = get_event_by_id(st.session_state.get("active_event_id", "evt_001") or "evt_001")
     if not event:
         st.warning("No disruption event loaded.")
@@ -935,24 +1013,18 @@ def tab_ai_chat(lang: str):
         # Add user message to chat history
         st.session_state.messages.append({"role": "user", "content": prompt})
         
-        RESP = {
-            "en": {
-                "lpg": "The Hormuz disruption is severely impacting LPG. Expect a 20% price hike. Our recommendation is to stock up on at least 10 extra cylinders now.",
-                "wheat": "Due to the Ukraine conflict, global wheat prices are up 15%. I suggest negotiating a bulk contract with NAFED or local mills immediately.",
-                "delivery": "Delivery times for imported goods will be delayed by 5-7 days. Notify your customers in advance to manage expectations.",
-                "default": "I'm analyzing the latest global events. Based on current data, focus on securing alternative suppliers and adjusting your pricing to protect margins."
-            },
-            "hi": {
-                "lpg": "होर्मुज संकट का LPG पर भारी असर पड़ रहा है। 20% कीमत बढ़ने की उम्मीद है। हमारी सलाह है कि अभी कम से कम 10 एक्स्ट्रा सिलेंडर स्टॉक कर लें।",
-                "wheat": "यूक्रेन विवाद के कारण गेहूं की कीमतें 15% बढ़ गई हैं। मैं NAFED या स्थानीय मिलों के साथ थोक अनुबंध करने का सुझाव देता हूँ।",
-                "delivery": "आयातित माल की डिलीवरी में 5-7 दिन की देरी होगी। उम्मीदों का प्रबंधन करने के लिए अपने ग्राहकों को पहले ही सूचित करें।",
-                "default": "मैं नवीनतम वैश्विक घटनाओं का विश्लेषण कर रहा हूँ। मौजूदा डेटा के आधार पर, वैकल्पिक आपूर्तिकर्ताओं को सुरक्षित करने और अपने मार्जिन को बचाने के लिए अपनी कीमतों को समायोजित करने पर ध्यान दें।"
-            }
-        }
+        # Build prompt history for Gemini
+        history_text = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages[-6:-1]])
+        system_prompt = f"You are ResilientAI, a supply chain assistant. The user speaks {'English' if lang == 'en' else 'Hindi'}. Answer their supply chain, logistics, or disruption questions concisely. Context of chat:\n{history_text}\nUser asks: {prompt}"
         
-        reply_dict = RESP.get(lang, RESP["en"])
-        q = prompt.lower()
-        response_text = next((v for k, v in reply_dict.items() if k in q), reply_dict["default"])
+        try:
+            import google.generativeai as genai
+            model = genai.GenerativeModel("gemini-1.5-flash")
+            with st.spinner("Analyzing..." if lang == "en" else "विश्लेषण..."):
+                resp = model.generate_content(system_prompt)
+                response_text = resp.text.strip()
+        except Exception as e:
+            response_text = "I'm sorry, I am currently experiencing connection issues to my AI engine." if lang == "en" else "मुझे खेद है, मुझे वर्तमान में अपने एआई इंजन से कनेक्शन की समस्या हो रही है।"
         
         # Display assistant response in chat message container
         with st.chat_message("assistant"):

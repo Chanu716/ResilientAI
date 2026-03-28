@@ -1,0 +1,22 @@
+[
+  {
+    "id": "14850e49",
+    "user_id": "demo",
+    "event_id": "evt_001",
+    "business_type": "kirana",
+    "action_taken": "Switch supplier",
+    "profit_impact_inr": 8865.0,
+    "engine": "quantum",
+    "timestamp": "2026-03-27T22:49:32.012752+00:00"
+  },
+  {
+    "id": "00859e91",
+    "user_id": "ef832b90",
+    "event_id": "evt_001",
+    "business_type": "kirana",
+    "action_taken": "Switch supplier",
+    "profit_impact_inr": 8865.0,
+    "engine": "quantum",
+    "timestamp": "2026-03-27T23:00:35.953615+00:00"
+  }
+]

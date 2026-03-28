@@ -80,6 +80,15 @@ TIER_1_CITIES = [c for c, d in _CITY_CONFIG.items() if d["tier"] == 1]
 TIER_2_CITIES = [c for c, d in _CITY_CONFIG.items() if d["tier"] == 2]
 TIER_3_CITIES = [c for c, d in _CITY_CONFIG.items() if d["tier"] == 3]
 
+import json
+import os
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
+if "GEMINI_API_KEY" in os.environ:
+    genai.configure(api_key=os.environ["GEMINI_API_KEY"])
+
 
 @dataclass
 class CityImpact:
@@ -107,8 +116,63 @@ class CityImpact:
         }
 
 
+def _fetch_city_from_llm(city: str) -> dict:
+    prompt = f"""
+    Determine the economic tier (1, 2, or 3) and the State/Province for the Indian city: '{city}'.
+    If it is a small rural village, assign tier 3. If it is a major metro, assign tier 1. 
+    If outside India, guess its country as 'state' and assign an equivalent tier.
+    Respond ONLY in valid JSON format: {{"tier": 1, "state": "Maharashtra"}}
+    """
+    try:
+        model = genai.GenerativeModel("gemini-1.5-flash")
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        # Clean markdown code block if present
+        if text.startswith("```json"):
+            text = text[7:-3]
+        elif text.startswith("```"):
+            text = text[3:-3]
+        data = json.loads(text.strip())
+        
+        # Determine multipliers based on Tier
+        tier = data.get("tier", 2)
+        state = data.get("state", "Unknown")
+        
+        if tier == 1:
+            pm, dm, sa = 1.15, 1.20, 0.85
+        elif tier == 3:
+            pm, dm, sa = 0.80, 0.65, 1.25
+        else:
+            pm, dm, sa = 1.00, 1.00, 1.00
+            tier = 2
+            
+        return {
+            "tier": tier,
+            "state": state,
+            "price_multiplier": pm,
+            "demand_multiplier": dm,
+            "shock_absorption": sa
+        }
+    except Exception as e:
+        # Fallback to Nagpur (Tier 2)
+        return _CITY_CONFIG["Nagpur"].copy()
+
+
 def get_city_config(city: str) -> dict:
-    return _CITY_CONFIG.get(city, _CITY_CONFIG["Nagpur"])
+    if not city:
+        city = "Nagpur"
+        
+    # Check cache first (ignore case)
+    for k, v in _CITY_CONFIG.items():
+        if k.lower() == city.lower():
+            return v
+            
+    # LLM Dynamic Resolution
+    config = _fetch_city_from_llm(city)
+    _CITY_CONFIG[city] = config
+    if city not in ALL_CITIES:
+        ALL_CITIES.append(city)
+    return config
 
 
 def adjust_impact_for_city(
