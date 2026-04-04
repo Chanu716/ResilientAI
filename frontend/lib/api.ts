@@ -3,7 +3,7 @@
  * Connects React frontend to the FastAPI Python backend (port 8000).
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://resilientai.onrender.com/api/v1";
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -145,6 +145,6 @@ export const getBehaviorSummary = (userId: string) =>
 
 /** Health check — returns null if backend is down */
 export const checkHealth = () =>
-  fetch("http://localhost:8000/health")
+  fetch(API_BASE.replace("/api/v1", "/health"))
     .then(r => r.json())
     .catch(() => null);
