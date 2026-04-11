@@ -22,11 +22,6 @@ const RISK_CFG = {
   LOW:    { leftColor: "#4edea3", badgeBg: "rgba(78,222,163,0.1)",   badgeColor: "#4edea3" },
 };
 
-const SCENARIOS = [
-  { id:"evt_001", label:"🔥 Hormuz Disruption",   sub:"LPG +20%, Transport +12%" },
-  { id:"evt_002", label:"🌾 Ukraine Grain Crisis", sub:"Wheat +15%, Edible Oil +10%" },
-  { id:"evt_003", label:"⚡ Taiwan Blockade",       sub:"Electronics +30%, Semi +25%" },
-];
 
 const CITY_DATA: Record<string, { tier:number; price:number; shock:number; state:string }> = {
   Mumbai:            { tier:1, price:1.18, shock:0.85, state:"Maharashtra" },
@@ -90,9 +85,12 @@ export function IntelligenceTab() {
     setRecs({}); setImpacts({}); setDismissed({});
     try {
       const res = await getAlerts("LOW", bizType);
-      const all = eventId ? res.filter(e => e.id === eventId) : res;
-      const list = all.length ? all : res;
+      
+      // If we clicked a specific event, filter for just that one. Otherwise, load all.
+      // But we still want to keep the full list of distinct events to build the Top 3 buttons.
+      const list = eventId ? res.filter(e => e.id === eventId) : res;
       setEvents(list);
+
       setBackendOk(true);
       await Promise.all(list.map(async e => {
         const [rec, imp] = await Promise.allSettled([
@@ -107,7 +105,15 @@ export function IntelligenceTab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { loadScenario(undefined, businessType); }, []);
+  // We need a persistent list of 'all live events' so we can build the Top 3 buttons
+  // even when the user is currently filtering to a specific scenario
+  const [allLiveEvents, setAllLiveEvents] = useState<DisruptionEvent[]>([]);
+
+  useEffect(() => {
+    // Initial fetch to populate the top 3 live event buttons
+    getAlerts("LOW", businessType).then(setAllLiveEvents).catch(() => {});
+    loadScenario(undefined, businessType); 
+  }, []);
 
   async function executeAction(event: DisruptionEvent) {
     const rec = recs[event.id]; if (!rec) return;
@@ -164,26 +170,30 @@ export function IntelligenceTab() {
         </div>
         <div className="flex items-center gap-3">
           <select value={businessType} onChange={e => { const v=e.target.value; setBizType(v); loadScenario(activeScenario??undefined,v); }}
-            className="rounded-xl px-3 py-2 text-sm outline-none cursor-pointer"
-            style={{ background: "var(--color-glass-border)", border: "1px solid var(--color-glass-border)", color: "var(--color-rai-text)" }}>
-            <option value="kirana">🏪 Kirana Retail</option>
-            <option value="restaurant">🍽️ Restaurant</option>
-            <option value="pharma">💊 Pharma</option>
+            className="rounded-xl px-3 py-2 text-sm outline-none cursor-pointer appearance-none"
+            style={{ background: "#13131f", border: "1px solid rgba(255,255,255,0.08)", color: "var(--color-rai-text)" }}>
+            <option value="kirana"  style={{ background: "#13131f", color: "var(--color-rai-text)" }}>🏪 Kirana Retail</option>
+            <option value="restaurant" style={{ background: "#13131f", color: "var(--color-rai-text)" }}>🍽️ Restaurant</option>
+            <option value="pharma"  style={{ background: "#13131f", color: "var(--color-rai-text)" }}>💊 Pharma</option>
           </select>
         </div>
       </div>
 
-      {/* ── Scenario Buttons ── */}
+      {/* ── Scenario Buttons (Dynamically Generated from Live Data) ── */}
       <div className="grid sm:grid-cols-4 gap-3">
-        {SCENARIOS.map(s => (
+        {allLiveEvents.slice(0, 3).map(s => (
           <button key={s.id} onClick={() => { setScenario(s.id); loadScenario(s.id, businessType); setExpanded({}); }}
-            className="p-4 rounded-2xl text-left transition-all"
+            className="p-4 rounded-2xl text-left transition-all overflow-hidden"
             style={{
               background: activeScenario === s.id ? "rgba(78,222,163,0.07)" : "rgba(255,255,255,0.03)",
               border: activeScenario === s.id ? "1px solid rgba(78,222,163,0.3)" : "1px solid rgba(255,255,255,0.07)",
             }}>
-            <p className="text-sm font-semibold" style={{ color: "var(--color-rai-text)" }}>{s.label}</p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--color-glass-text-dim)" }}>{s.sub}</p>
+            <p className="text-sm font-semibold truncate" style={{ color: "var(--color-rai-text)" }} title={s.headline}>
+              {s.risk_level === 'HIGH' ? '🔴' : s.risk_level === 'MEDIUM' ? '🟠' : '🟢'} {s.headline}
+            </p>
+            <p className="text-xs mt-0.5 truncate" style={{ color: "var(--color-glass-text-dim)" }}>
+              Affected: {s.commodities_affected.join(', ')}
+            </p>
           </button>
         ))}
         <button onClick={() => { setScenario(null); loadScenario(undefined, businessType); setExpanded({}); }}

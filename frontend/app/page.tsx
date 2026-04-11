@@ -13,7 +13,7 @@ import { CityComparisonsTab } from "@/components/tabs/CityComparisonsTab";
 import { AIAssistantTab } from "@/components/tabs/AIAssistantTab";
 import { VoiceAssistant } from "@/components/ui/VoiceAssistant";
 import { ReactorTab } from "@/components/tabs/ReactorTab";
-import { Search, Bell, Settings, Sun, Moon } from "lucide-react";
+import { Search, Bell, Settings, Sun, Moon, Menu } from "lucide-react";
 import { useTheme } from "next-themes";
 
 export type TabId = "intelligence" | "simulator" | "analytics" | "history" | "cities" | "profile" | "assistant" | "reactor";
@@ -34,6 +34,7 @@ export default function Dashboard() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [userAvatar,     setUserAvatar]     = useState<string | null>(null);
   const [userName,       setUserName]       = useState<string | null>(null);
+  const [isSidebarOpen,  setIsSidebarOpen]  = useState(true);
 
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -58,19 +59,28 @@ export default function Dashboard() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--color-rai-obsidian)] text-[var(--color-rai-text)]">
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} open={true} setOpen={() => {}} />
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} open={isSidebarOpen} setOpen={setIsSidebarOpen} />
 
       {/* Main */}
-      <div className="flex flex-col flex-1 overflow-hidden" style={{ marginLeft: 220 }}>
+      <div 
+        className="flex flex-col flex-1 overflow-hidden transition-all duration-300 ease-in-out" 
+        style={{ marginLeft: isSidebarOpen ? 220 : 0 }}
+      >
 
         {/* Topbar — glass */}
         <header
           className="flex-shrink-0 flex items-center justify-between px-6 h-14 bg-[var(--color-glass-bg)] border-b border-[var(--color-glass-border)] backdrop-blur-[12px]"
         >
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-[var(--color-glass-text-dim)]">ResilientAI</span>
-            <span className="text-[var(--color-glass-text-dim)]/50">/</span>
+          {/* Breadcrumb & Toggle */}
+          <div className="flex items-center gap-3 text-sm">
+            <button 
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+              className="p-1.5 -ml-2 rounded-lg hover:bg-[var(--color-glass-highlight)] transition-colors"
+            >
+               <Menu className="w-5 h-5 text-[var(--color-glass-text-dim)]" />
+            </button>
+            <span className="text-[var(--color-glass-text-dim)] hidden sm:inline">ResilientAI</span>
+            <span className="text-[var(--color-glass-text-dim)]/50 hidden sm:inline">/</span>
             <span className="font-semibold text-[var(--color-rai-text)]">{meta.label}</span>
           </div>
 

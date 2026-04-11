@@ -120,11 +120,17 @@ export function CitySearch({
           includedRegionCodes: ["IN"],
         });
       setSuggestions(
-        (results ?? []).map((s: any) => ({
-          placeId:     s.placePrediction?.placeId     ?? "",
-          description: s.placePrediction?.text?.text  ?? input,
-          mainText:    s.placePrediction?.structuredFormat?.mainText?.text ?? input,
-        }))
+        (results ?? []).map((s: any) => {
+          const fullDesc: string = s.placePrediction?.text?.text ?? input;
+          // Use first part of description (before first comma) as the city name.
+          // This avoids Google returning the partial typed text as mainText.
+          const cityName = fullDesc.split(",")[0].trim();
+          return {
+            placeId:     s.placePrediction?.placeId ?? "",
+            description: fullDesc,
+            mainText:    cityName,
+          };
+        })
       );
       setOpen(true);
     } catch {
@@ -140,7 +146,8 @@ export function CitySearch({
             predictions.map((p: any) => ({
               placeId:     p.place_id,
               description: p.description,
-              mainText:    p.structured_formatting.main_text,
+              // Use structured main_text from old API — this is always the full city name
+              mainText:    p.structured_formatting?.main_text ?? p.description.split(",")[0].trim(),
             }))
           );
           setOpen(true);
@@ -252,7 +259,7 @@ export function CitySearch({
                 <MapPin className="w-3.5 h-3.5 text-emerald-400/60 flex-shrink-0" />
                 <div>
                   <p className="text-[var(--color-rai-text)] text-sm font-medium">{s.mainText}</p>
-                  <p className="text-[var(--color-rai-text)]/30 text-[10px]">{s.description.replace(s.mainText + ", ", "")}</p>
+                  <p className="text-[var(--color-rai-text)]/30 text-[10px]">{s.description}</p>
                 </div>
               </button>
             </li>

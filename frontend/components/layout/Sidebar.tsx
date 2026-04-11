@@ -29,7 +29,7 @@ interface SidebarProps {
   setOpen: (open: boolean) => void;
 }
 
-export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
+export function Sidebar({ activeTab, setActiveTab, open, setOpen }: SidebarProps) {
   const [userEmail, setUserEmail]   = useState<string | null>(null);
   const [userName,  setUserName]    = useState<string | null>(null);
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
 
   return (
     <aside
-      className="fixed top-0 left-0 h-full z-40 flex flex-col bg-[var(--color-glass-bg)] border-r border-[var(--color-glass-border)]"
+      className={`fixed top-0 left-0 h-full z-40 flex flex-col bg-[var(--color-glass-bg)] border-r border-[var(--color-glass-border)] transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
       style={{ width: 220 }}
     >
       {/* Logo */}

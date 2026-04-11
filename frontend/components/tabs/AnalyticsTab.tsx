@@ -99,7 +99,7 @@ export function AnalyticsTab() {
   // ── Custom radar dot ──────────────────────────────────────────────────────
   const RadarDot = (props: any) => {
     const { cx, cy } = props;
-    return <circle cx={cx} cy={cy} r={4} fill="#FF4444" stroke="#FF4444" strokeWidth={1} />;
+    return <circle cx={cx} cy={cy} r={4} fill="#4edea3" stroke="#13131f" strokeWidth={1.5} />;
   };
 
   return (
@@ -156,15 +156,20 @@ export function AnalyticsTab() {
         <div className="card-glass p-5">
           <p className="section-label mb-4">Margin Impact by Business Type (%)</p>
           {sectorData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={sectorData} margin={{ top:20,right:10,bottom:5,left:0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)"/>
+            <ResponsiveContainer width="100%" height={200} style={{ background: 'transparent' }}>
+              <BarChart data={sectorData} margin={{ top:20,right:10,bottom:5,left:0 }} style={{ background: 'transparent' }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false}/>
                 <XAxis dataKey="name" tick={{ fill:"rgba(255,255,255,0.5)",fontSize:13,fontWeight:600 }} axisLine={false} tickLine={false}/>
                 <YAxis tickFormatter={v => `${v}%`} tick={{ fill:"rgba(255,255,255,0.35)",fontSize:11 }} axisLine={false} tickLine={false}/>
-                <Tooltip contentStyle={{ background:"#1f1f27",border: "1px solid var(--color-glass-border)",borderRadius:8 }}
-                  formatter={(v: any) => [`${Number(v).toFixed(1)}%`,"Margin Change"]}/>
-                <Bar dataKey="margin" radius={[6,6,0,0]}>
-                  {sectorData.map((d, i) => <Cell key={i} fill={d.color}/>)}
+                <Tooltip
+                  contentStyle={{ background:"#13131f",border: "1px solid rgba(255,255,255,0.08)",borderRadius:10,padding:"8px 12px" }}
+                  labelStyle={{ color: "rgba(255,255,255,0.7)", marginBottom:2, fontSize:12 }}
+                  itemStyle={{ color: "rgba(255,255,255,0.9)" }}
+                  formatter={(v: any, _: any, props: any) => [`${Number(v).toFixed(1)}%`, "Margin Change"]}
+                  cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                />
+                <Bar dataKey="margin" radius={[6,6,0,0]} maxBarSize={60}>
+                  {sectorData.map((d, i) => <Cell key={i} fill={d.color} fillOpacity={0.85}/>)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -201,14 +206,16 @@ export function AnalyticsTab() {
           Commodity Risk Radar
         </h2>
         <div className="card-glass p-5">
-          <ResponsiveContainer width="100%" height={300}>
-            <RadarChart data={COMMODITY_RADAR}>
+          <ResponsiveContainer width="100%" height={300} style={{ background: 'transparent' }}>
+            <RadarChart data={COMMODITY_RADAR} style={{ background: 'transparent' }}>
               <PolarGrid stroke="rgba(255,255,255,0.06)"/>
               <PolarAngleAxis dataKey="commodity" tick={{ fill:"rgba(255,255,255,0.55)",fontSize:12,fontWeight:600 }}/>
               <PolarRadiusAxis angle={90} domain={[0,1]} tick={{ fill:"rgba(255,255,255,0.25)",fontSize:9 }} tickCount={5}/>
-              <Radar name="Risk" dataKey="risk" stroke="#fc7c78" strokeWidth={2}
-                fill="rgba(252,124,120,0.15)" fillOpacity={1} dot={<RadarDot/>}/>
-              <Tooltip contentStyle={{ background:"#1f1f27",border: "1px solid var(--color-glass-border)",borderRadius:8 }}
+              <Radar name="Risk" dataKey="risk" stroke="#4edea3" strokeWidth={2}
+                fill="rgba(78,222,163,0.15)" fillOpacity={1} dot={<RadarDot/>}/>
+              <Tooltip
+                contentStyle={{ background:"#13131f", border: "1px solid rgba(255,255,255,0.08)", borderRadius:10, padding:"8px 12px" }}
+                labelStyle={{ color:"rgba(255,255,255,0.7)", fontSize:12 }}
                 formatter={(v: any) => [`${(Number(v)*100).toFixed(0)}%`,"Risk Score"]}/>
             </RadarChart>
           </ResponsiveContainer>

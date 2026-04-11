@@ -5,6 +5,7 @@ import { MapPin, RefreshCw, X } from "lucide-react";
 import { CitySearch } from "@/components/ui/CitySearch";
 import { Map, MapMarker, MarkerContent, MarkerPopup, MapControls } from "@/components/ui/map";
 import { useTheme } from "next-themes";
+import { getAlerts, type DisruptionEvent } from "@/lib/api";
 
 const TIER_COLORS: Record<number, string> = { 1: "#10b981", 2: "#f97316", 3: "#ef4444" };
 const TIER_LABELS: Record<number, string>  = { 1: "Metro",    2: "City",    3: "Rural"  };
@@ -27,15 +28,11 @@ interface CityResult {
   ai_rationale: string;
 }
 
-const EVENTS = [
-  { id: "evt_001", label: "🔥 Hormuz Disruption" },
-  { id: "evt_002", label: "🌾 Ukraine Grain Crisis" },
-  { id: "evt_003", label: "⚡ Taiwan Blockade" },
-];
 
 export function CityComparisonsTab() {
   const [selected, setSelected]   = useState<string[]>(DEFAULT_CITIES);
-  const [eventId, setEventId]     = useState("evt_001");
+  const [eventId, setEventId]     = useState("");
+  const [liveEvents, setLiveEvents] = useState<DisruptionEvent[]>([]);
   const [searchCity, setSearchCity] = useState("");
   const [weeklyRev, setRevenue]   = useState(50000);
   const [results, setResults]     = useState<CityResult[]>([]);
@@ -47,6 +44,12 @@ export function CityComparisonsTab() {
 
   useEffect(() => {
     setMounted(true);
+    getAlerts("LOW", "kirana").then(events => {
+      setLiveEvents(events);
+      if (events.length > 0) {
+        setEventId(events[0].id);
+      }
+    }).catch(console.error);
   }, []);
 
   const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
@@ -72,7 +75,7 @@ export function CityComparisonsTab() {
     } finally { setLoading(false); }
   }, [selected, weeklyRev, eventId, API]);
 
-  useEffect(() => { fetchComparisons(); }, [eventId]);
+  useEffect(() => { if(eventId) fetchComparisons(); }, [eventId]);
 
   function addCity(city: string) {
     if (!city.trim() || selected.includes(city) || selected.length >= 6) return;
@@ -112,11 +115,14 @@ export function CityComparisonsTab() {
                 onChange={e => setEventId(e.target.value)}
                 className="w-full bg-[var(--color-glass-bg)] border border-[var(--color-glass-border)] rounded-xl px-4 py-2.5 text-[var(--color-rai-text)] outline-none focus:border-[var(--color-rai-acid)] focus:bg-[var(--color-glass-highlight)] transition-all text-sm appearance-none"
               >
-                {EVENTS.map(evt => (
+                {liveEvents.map(evt => (
                   <option key={evt.id} value={evt.id} className="bg-[var(--color-rai-obsidian)] text-[var(--color-rai-text)]">
-                    {evt.label}
+                    {evt.risk_level === 'HIGH' ? '🔴' : evt.risk_level === 'MEDIUM' ? '🟠' : '🟢'} {evt.headline.substring(0, 40)}...
                   </option>
                 ))}
+                {liveEvents.length === 0 && (
+                  <option value="">Loading live events...</option>
+                )}
               </select>
             </div>
 
@@ -208,7 +214,7 @@ export function CityComparisonsTab() {
                 ResilientAI Global Radar
               </p>
               <h2 className="text-lg font-bold text-[var(--color-rai-text)] drop-shadow-md">
-                Impact by Region ({EVENTS.find(e => e.id === eventId)?.label.split(" ").slice(1).join(" ")})
+                Impact by Region
               </h2>
             </div>
             <Map

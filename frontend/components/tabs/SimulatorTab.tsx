@@ -257,9 +257,9 @@ export function SimulatorTab() {
           {/* Strategy comparison bar chart */}
           <div className="card-glass p-5">
             <p className="section-label mb-4">Strategy Comparison — Weekly Profit</p>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={result.scenarios} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <ResponsiveContainer width="100%" height={240} style={{ background: 'transparent' }}>
+              <BarChart data={result.scenarios} margin={{ top: 5, right: 10, bottom: 5, left: 0 }} style={{ background: 'transparent' }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                 <XAxis
                   dataKey="name"
                   tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 11 }}
@@ -271,12 +271,15 @@ export function SimulatorTab() {
                   axisLine={false} tickLine={false}
                 />
                 <Tooltip
-                  contentStyle={{ background: "#111", border: "1px solid var(--color-glass-border)", borderRadius: 8 }}
+                  contentStyle={{ background: "#13131f", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "8px 12px" }}
+                  labelStyle={{ color: "rgba(255,255,255,0.7)", marginBottom: 2, fontSize: 12 }}
+                  itemStyle={{ color: "rgba(255,255,255,0.9)" }}
                   formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, "Profit"]}
+                  cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                 />
-                <Bar dataKey="profit" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="profit" radius={[6, 6, 0, 0]} maxBarSize={72}>
                   {result.scenarios.map((s, i) => (
-                    <Cell key={i} fill={s.fill} />
+                    <Cell key={i} fill={s.fill} fillOpacity={0.88} />
                   ))}
                 </Bar>
               </BarChart>

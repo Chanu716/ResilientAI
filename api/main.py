@@ -2,6 +2,10 @@
 FastAPI application entry point.
 Run locally with: uvicorn api.main:app --reload --port 8000
 """
+# Load .env FIRST — before any other imports that read os.getenv()
+from dotenv import load_dotenv as _load_dotenv
+_load_dotenv(override=False)  # override=False: system env vars take precedence (safe for prod)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
