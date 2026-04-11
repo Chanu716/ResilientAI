@@ -64,21 +64,15 @@ export default function Dashboard() {
       {/* Main */}
       <div 
         className="flex flex-col flex-1 overflow-hidden transition-all duration-300 ease-in-out" 
-        style={{ marginLeft: isSidebarOpen ? 220 : 0 }}
+        style={{ marginLeft: isSidebarOpen ? 220 : 64 }}
       >
 
-        {/* Topbar — glass */}
+        {/* Topbar — transparent */}
         <header
-          className="flex-shrink-0 flex items-center justify-between px-6 h-14 bg-[var(--color-glass-bg)] border-b border-[var(--color-glass-border)] backdrop-blur-[12px]"
+          className="flex-shrink-0 flex items-center justify-between px-6 h-14 border-b border-[var(--color-glass-border)]"
         >
-          {/* Breadcrumb & Toggle */}
+          {/* Breadcrumb */}
           <div className="flex items-center gap-3 text-sm">
-            <button 
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
-              className="p-1.5 -ml-2 rounded-lg hover:bg-[var(--color-glass-highlight)] transition-colors"
-            >
-               <Menu className="w-5 h-5 text-[var(--color-glass-text-dim)]" />
-            </button>
             <span className="text-[var(--color-glass-text-dim)] hidden sm:inline">ResilientAI</span>
             <span className="text-[var(--color-glass-text-dim)]/50 hidden sm:inline">/</span>
             <span className="font-semibold text-[var(--color-rai-text)]">{meta.label}</span>

@@ -90,18 +90,9 @@ function AuthContent() {
       </div>
 
       {/* Logo */}
-      <div className="flex items-center gap-2.5 mb-8 z-10">
-        <div
-          className="w-9 h-9 flex items-center justify-center rounded-xl bg-[var(--color-glass-highlight)] border border-[var(--color-rai-acid)]/30"
-        >
-          {/* Target/radar icon */}
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" style={{color: "var(--color-rai-acid)"}} strokeWidth="2">
-            <circle cx="12" cy="12" r="10"/>
-            <circle cx="12" cy="12" r="6"/>
-            <circle cx="12" cy="12" r="2"/>
-          </svg>
-        </div>
-        <span className="font-bold text-[var(--color-rai-text)] text-lg tracking-tight">ResilientAI</span>
+      <div className="flex items-center gap-0 mb-8 z-10">
+        <img src="/resilientAI.png" alt="ResilientAI Logo" className="w-20 h-20 object-contain drop-shadow-lg" />
+        <span className="font-bold text-[var(--color-rai-text)] text-2xl tracking-tight -ml-3">ResilientAI</span>
       </div>
 
       {/* Heading */}
